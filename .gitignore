@@ -1,0 +1,10 @@
+# Certificates and keys
+*.crt
+*.key
+*.csr
+*.srl
+*.pem
+# Real secrets and local env
+rahti/secret.yaml
+.env
+__pycache__/

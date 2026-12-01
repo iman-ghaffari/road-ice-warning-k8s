@@ -1,0 +1,17 @@
+services:
+  weather-fetcher:
+    build: ./weather-fetcher
+    environment:
+      MQTT_URL: ${MQTT_URL}          # e.g. your-mqtt.2.rahtiapp.fi
+      MQTT_PORT: "443"
+      TOPIC_PREFIX: ${TOPIC_PREFIX}  # e.g. your-name
+      INTERVAL: "30"
+    restart: on-failure
+
+  alert-listener:
+    build: ./alert-listener
+    environment:
+      MQTT_URL: ${MQTT_URL}
+      MQTT_PORT: "443"
+      TOPIC_PREFIX: ${TOPIC_PREFIX}
+    restart: on-failure

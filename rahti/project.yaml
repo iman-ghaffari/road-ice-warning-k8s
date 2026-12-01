@@ -1,0 +1,72 @@
+# Application services in Kubernetes / OpenShift (CSC Rahti).
+# Apply after creating the Secret from secret.example.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: road-condition-config
+data:
+  TEMP_LIMIT: "3"
+  MQTT_HOST: mosquitto
+  MQTT_PORT: "1883"
+  TOPIC_PREFIX: your-name
+  NOTIFIER_URL: http://notifier:8080/notify
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: road-condition
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: road-condition
+  template:
+    metadata:
+      labels:
+        app: road-condition
+    spec:
+      containers:
+        - name: road-condition
+          image: YOUR_DOCKERHUB_USER/road-condition:1.0
+          imagePullPolicy: Always
+          envFrom:
+            - configMapRef:
+                name: road-condition-config
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notifier
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notifier
+  template:
+    metadata:
+      labels:
+        app: notifier
+    spec:
+      containers:
+        - name: notifier
+          image: YOUR_DOCKERHUB_USER/notifier:1.0
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            - name: NTFY_TOPIC
+              valueFrom:
+                secretKeyRef:
+                  name: ntfy-secret
+                  key: NTFY_TOPIC
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notifier
+spec:
+  selector:
+    app: notifier
+  ports:
+    - port: 8080
+      targetPort: 8080

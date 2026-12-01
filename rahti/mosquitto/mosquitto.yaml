@@ -1,0 +1,79 @@
+# MQTT broker (Eclipse Mosquitto) with TLS, exposed through an OpenShift Route.
+# The certificate Secret "mosquitto-certs" is created separately (see README).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mosquitto-config
+data:
+  mosquitto.conf: |
+    listener 1883
+    listener 8883
+    cafile /mosquitto/certs/ca.crt
+    certfile /mosquitto/certs/server.crt
+    keyfile /mosquitto/certs/server.key
+    allow_anonymous true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mosquitto
+  labels:
+    app: mosquitto
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mosquitto
+  template:
+    metadata:
+      labels:
+        app: mosquitto
+    spec:
+      containers:
+        - name: mosquitto
+          image: eclipse-mosquitto:latest
+          ports:
+            - containerPort: 1883
+            - containerPort: 8883
+          volumeMounts:
+            - name: config
+              mountPath: /mosquitto/config
+            - name: certs
+              mountPath: /mosquitto/certs
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: mosquitto-config
+        - name: certs
+          secret:
+            secretName: mosquitto-certs
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mosquitto
+spec:
+  selector:
+    app: mosquitto
+  ports:
+    - name: mqtt
+      port: 1883
+      targetPort: 1883
+    - name: mqtts
+      port: 8883
+      targetPort: 8883
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: mosquitto
+spec:
+  host: your-mqtt.2.rahtiapp.fi
+  to:
+    kind: Service
+    name: mosquitto
+  port:
+    targetPort: mqtts
+  tls:
+    termination: passthrough
